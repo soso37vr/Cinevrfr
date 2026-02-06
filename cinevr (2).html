@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CINEVR.FR - Cinéma VR sur BigScreen</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #ff0000;
+            --secondary: #000000;
+            --bg-main: #0a0a0a;
+            --bg-card: #1a1a1a;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --accent: #ff3333;
+            --gradient-start: var(--primary);
+            --gradient-end: #990000;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(255, 0, 0, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 0, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #root {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            padding: 2rem 4rem;
+            background: linear-gradient(135deg, var(--secondary) 0%, #1a0000 100%);
+            border-bottom: 3px solid var(--primary);
+            box-shadow: 0 10px 40px rgba(255, 0, 0, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            text-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.5)); }
+            50% { filter: drop-shadow(0 0 20px rgba(255, 0, 0, 0.8)); }
+        }
+
+        .nav {
+            display: flex;
+            gap: 3rem;
+            margin-top: 1.5rem;
+            border-top: 1px solid rgba(255, 0, 0, 0.2);
+            padding-top: 1.5rem;
+        }
+
+        .nav-btn {
+            font-family: 'Orbitron', sans-serif;
+            background: transparent;
+            border: 2px solid transparent;
+            color: var(--text-secondary);
+            padding: 0.8rem 2rem;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            transition: left 0.5s;
+        }
+
+        .nav-btn:hover::before {
+            left: 100%;
+        }
+
+        .nav-btn:hover {
+            color: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.4);
+        }
+
+        .nav-btn.active {
+            color: var(--primary);
+            border-color: var(--primary);
+            background: rgba(255, 0, 0, 0.1);
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.3);
+        }
+
+        .container {
+            padding: 3rem 4rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2.5rem;
+        }
+
+        .movie-card {
+            background: var(--bg-card);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .movie-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--primary);
+            box-shadow: 0 20px 60px rgba(255, 0, 0, 0.4);
+        }
+
+        .movie-poster {
+            width: 100%;
+            height: 450px;
+            object-fit: cover;
+            display: block;
+            transition: opacity 0.3s;
+        }
+
+        .movie-card:hover .movie-poster {
+            opacity: 0;
+        }
+
+        .movie-trailer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 450px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .movie-card:hover .movie-trailer {
+            opacity: 1;
+        }
+
+        .movie-info {
+            padding: 1.5rem;
+            background: linear-gradient(180deg, var(--bg-card) 0%, #0d0d0d 100%);
+        }
+
+        .movie-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .movie-datetime {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .movie-description {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .movie-code {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--gradient-end) 100%);
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            letter-spacing: 0.1em;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255, 0, 0, 0.9);
+            border: 2px solid white;
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 10;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .delete-btn:hover {
+            background: rgba(255, 255, 255, 0.95);
+            color: #ff0000;
+            transform: scale(1.15) rotate(90deg);
+            box-shadow: 0 8px 25px rgba(255, 0, 0, 0.6);
+        }
+
+        .admin-form, .services-content, .settings-content {
+            background: var(--bg-card);
+            padding: 3rem;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 0, 0, 0.2);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 0.05em;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem;
+            background: var(--bg-main);
+            border: 2px solid rgba(255, 0, 0, 0.3);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .btn-primary {
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--gradient-end) 100%);
+            border: none;
+            color: white;
+            padding: 1rem 3rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(255, 0, 0, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 0, 0, 0.5);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px);
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .color-option {
+            aspect-ratio: 1;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .color-option.active {
+            border-color: white;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+        }
+
+        .color-option::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, transparent 0%, rgba(0, 0, 0, 0.3) 100%);
+        }
+
+        .services-content h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+        }
+
+        .services-content p {
+            line-height: 1.8;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .services-content ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .services-content li {
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(255, 0, 0, 0.1);
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+        }
+
+        .services-content li:before {
+            content: '▸';
+            color: var(--primary);
+            font-weight: bold;
+            margin-right: 1rem;
+            font-size: 1.3rem;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 1.5rem 2rem;
+            }
+
+            .logo {
+                font-size: 2rem;
+            }
+
+            .nav {
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+
+            .nav-btn {
+                padding: 0.6rem 1.2rem;
+                font-size: 0.9rem;
+            }
+
+            .container {
+                padding: 2rem 1.5rem;
+            }
+
+            .movies-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .section-title {
+                font-size: 1.8rem;
+            }
+        }
+
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .login-box {
+            background: var(--bg-card);
+            padding: 3rem;
+            border-radius: 20px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 20px 60px rgba(255, 0, 0, 0.5);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .login-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .movie-price {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--primary);
+            margin: 1rem 0;
+            text-align: center;
+        }
+
+        .btn-buy {
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(135deg, #00cc00 0%, #009900 100%);
+            border: none;
+            color: white;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 200, 0, 0.3);
+        }
+
+        .btn-buy:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 200, 0, 0.5);
+            background: linear-gradient(135deg, #00ff00 0%, #00bb00 100%);
+        }
+
+        .payment-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(10px);
+        }
+
+        .payment-box {
+            background: var(--bg-card);
+            padding: 3rem;
+            border-radius: 20px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 20px 60px rgba(255, 0, 0, 0.5);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .payment-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .payment-method-btn {
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--gradient-end) 100%);
+            border: 2px solid transparent;
+            color: white;
+            padding: 2rem 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .payment-method-btn:hover {
+            transform: translateY(-5px);
+            border-color: white;
+            box-shadow: 0 15px 40px rgba(255, 0, 0, 0.5);
+        }
+
+        .payment-method-btn .icon {
+            font-size: 2.5rem;
+        }
+
+        .btn-close {
+            background: rgba(255, 0, 0, 0.2);
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 0.8rem 2rem;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 2rem;
+            width: 100%;
+        }
+
+        .btn-close:hover {
+            background: rgba(255, 0, 0, 0.4);
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid rgba(255, 0, 0, 0.2);
+        }
+
+        .admin-tab {
+            font-family: 'Orbitron', sans-serif;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 1rem 2rem;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .admin-tab:hover {
+            color: var(--primary);
+        }
+
+        .admin-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const colorThemes = [
+            { name: 'Noir & Rouge', primary: '#ff0000', secondary: '#000000', gradient: '#990000' },
+            { name: 'Noir & Bleu', primary: '#0099ff', secondary: '#000000', gradient: '#0066cc' },
+            { name: 'Blanc & Rouge', primary: '#ff0000', secondary: '#ffffff', gradient: '#cc0000' },
+            { name: 'Blanc & Bleu', primary: '#0088ff', secondary: '#f5f5f5', gradient: '#0055cc' },
+            { name: 'Noir & Violet', primary: '#b028ff', secondary: '#000000', gradient: '#7700cc' },
+            { name: 'Noir & Vert', primary: '#00ff41', secondary: '#000000', gradient: '#00cc33' },
+            { name: 'Noir & Or', primary: '#ffd700', secondary: '#000000', gradient: '#ccaa00' },
+            { name: 'Blanc & Violet', primary: '#9933ff', secondary: '#ffffff', gradient: '#6600cc' },
+            { name: 'Noir & Rose', primary: '#ff0066', secondary: '#000000', gradient: '#cc0052' },
+            { name: 'Blanc & Vert', primary: '#00cc66', secondary: '#f5f5f5', gradient: '#009950' },
+            { name: 'Gris & Rouge', primary: '#ff0000', secondary: '#2a2a2a', gradient: '#cc0000' },
+            { name: 'Gris & Bleu', primary: '#00aaff', secondary: '#2a2a2a', gradient: '#0088cc' },
+            { name: 'Noir & Orange', primary: '#ff6600', secondary: '#000000', gradient: '#cc5200' },
+            { name: 'Blanc & Orange', primary: '#ff7700', secondary: '#ffffff', gradient: '#cc5500' },
+            { name: 'Noir & Cyan', primary: '#00ffff', secondary: '#000000', gradient: '#00cccc' },
+            { name: 'Blanc & Cyan', primary: '#00ddee', secondary: '#f5f5f5', gradient: '#00aabb' },
+            { name: 'Noir & Jaune', primary: '#ffdd00', secondary: '#000000', gradient: '#ccaa00' },
+            { name: 'Blanc & Rose', primary: '#ff1177', secondary: '#ffffff', gradient: '#cc0055' },
+            { name: 'Gris & Violet', primary: '#aa33ff', secondary: '#2a2a2a', gradient: '#7700cc' },
+            { name: 'Noir & Magenta', primary: '#ff00ff', secondary: '#000000', gradient: '#cc00cc' },
+            { name: 'Blanc & Magenta', primary: '#dd00dd', secondary: '#f5f5f5', gradient: '#aa00aa' },
+            { name: 'Gris & Vert', primary: '#00ff66', secondary: '#2a2a2a', gradient: '#00cc52' },
+            { name: 'Noir & Turquoise', primary: '#00fff5', secondary: '#000000', gradient: '#00ccc4' },
+            { name: 'Blanc & Turquoise', primary: '#00eeee', secondary: '#f5f5f5', gradient: '#00bbbb' },
+            { name: 'Gris & Orange', primary: '#ff8800', secondary: '#2a2a2a', gradient: '#cc6600' },
+            { name: 'Noir & Lime', primary: '#bbff00', secondary: '#000000', gradient: '#99cc00' },
+            { name: 'Blanc & Or', primary: '#ffcc00', secondary: '#ffffff', gradient: '#cc9900' },
+            { name: 'Gris & Rose', primary: '#ff3366', secondary: '#2a2a2a', gradient: '#cc2952' },
+            { name: 'Noir & Indigo', primary: '#6633ff', secondary: '#000000', gradient: '#4400cc' },
+            { name: 'Blanc & Indigo', primary: '#7744ff', secondary: '#f5f5f5', gradient: '#5522cc' },
+            { name: 'Gris & Cyan', primary: '#00ddff', secondary: '#2a2a2a', gradient: '#00aacc' },
+            { name: 'Noir & Corail', primary: '#ff6b6b', secondary: '#000000', gradient: '#cc5555' },
+            { name: 'Blanc & Corail', primary: '#ff7777', secondary: '#f5f5f5', gradient: '#cc5555' },
+            { name: 'Gris & Jaune', primary: '#ffee00', secondary: '#2a2a2a', gradient: '#ccbb00' }
+        ];
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('diffusions');
+            const [movies, setMovies] = useState([]);
+            const [shopMovies, setShopMovies] = useState([]);
+            const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
+            const [showAdminLogin, setShowAdminLogin] = useState(false);
+            const [adminPassword, setAdminPassword] = useState('');
+            const [loginError, setLoginError] = useState('');
+            const [currentTheme, setCurrentTheme] = useState(0);
+            const [adminSubTab, setAdminSubTab] = useState('diffusions');
+            const [showPaymentModal, setShowPaymentModal] = useState(false);
+            const [selectedMovie, setSelectedMovie] = useState(null);
+            const [formData, setFormData] = useState({
+                title: '',
+                poster: '',
+                trailer: '',
+                date: '',
+                time: '',
+                description: '',
+                code: ''
+            });
+            const [shopFormData, setShopFormData] = useState({
+                title: '',
+                poster: '',
+                trailer: '',
+                description: '',
+                price: ''
+            });
+
+            useEffect(() => {
+                const savedMovies = localStorage.getItem('cinevr_movies');
+                if (savedMovies) {
+                    setMovies(JSON.parse(savedMovies));
+                }
+
+                const savedShopMovies = localStorage.getItem('cinevr_shop_movies');
+                if (savedShopMovies) {
+                    setShopMovies(JSON.parse(savedShopMovies));
+                }
+
+                const savedTheme = localStorage.getItem('cinevr_theme');
+                if (savedTheme) {
+                    const themeIndex = parseInt(savedTheme);
+                    setCurrentTheme(themeIndex);
+                    applyTheme(themeIndex);
+                }
+            }, []);
+
+            const applyTheme = (index) => {
+                const theme = colorThemes[index];
+                document.documentElement.style.setProperty('--primary', theme.primary);
+                document.documentElement.style.setProperty('--secondary', theme.secondary);
+                document.documentElement.style.setProperty('--gradient-end', theme.gradient);
+                document.documentElement.style.setProperty('--accent', theme.primary + '33');
+                
+                // Adapter les couleurs de fond et de texte selon le thème
+                const isLightTheme = theme.secondary === '#ffffff' || theme.secondary === '#f5f5f5';
+                if (isLightTheme) {
+                    document.documentElement.style.setProperty('--bg-main', theme.secondary);
+                    document.documentElement.style.setProperty('--bg-card', '#ffffff');
+                    document.documentElement.style.setProperty('--text-primary', '#000000');
+                    document.documentElement.style.setProperty('--text-secondary', '#333333');
+                } else {
+                    document.documentElement.style.setProperty('--bg-main', theme.secondary === '#000000' ? '#0a0a0a' : theme.secondary);
+                    document.documentElement.style.setProperty('--bg-card', theme.secondary === '#000000' ? '#1a1a1a' : '#1a1a1a');
+                    document.documentElement.style.setProperty('--text-primary', '#ffffff');
+                    document.documentElement.style.setProperty('--text-secondary', '#cccccc');
+                }
+            };
+
+            const handleThemeChange = (index) => {
+                setCurrentTheme(index);
+                applyTheme(index);
+                localStorage.setItem('cinevr_theme', index.toString());
+            };
+
+            const handleAdminLogin = (e) => {
+                e.preventDefault();
+                if (adminPassword === 'soso373728') {
+                    setIsAdminLoggedIn(true);
+                    setShowAdminLogin(false);
+                    setLoginError('');
+                    setActiveTab('admin');
+                } else {
+                    setLoginError('Code incorrect');
+                }
+            };
+
+            const handleFormChange = (e) => {
+                setFormData({
+                    ...formData,
+                    [e.target.name]: e.target.value
+                });
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                const newMovie = {
+                    ...formData,
+                    id: Date.now()
+                };
+                const updatedMovies = [...movies, newMovie];
+                setMovies(updatedMovies);
+                localStorage.setItem('cinevr_movies', JSON.stringify(updatedMovies));
+                setFormData({
+                    title: '',
+                    poster: '',
+                    trailer: '',
+                    date: '',
+                    time: '',
+                    description: '',
+                    code: ''
+                });
+                alert('Film publié avec succès !');
+            };
+
+            const handleDeleteMovie = (movieId) => {
+                if (window.confirm('Êtes-vous sûr de vouloir supprimer ce film ?')) {
+                    const updatedMovies = movies.filter(movie => movie.id !== movieId);
+                    setMovies(updatedMovies);
+                    localStorage.setItem('cinevr_movies', JSON.stringify(updatedMovies));
+                }
+            };
+
+            const handleShopFormChange = (e) => {
+                setShopFormData({
+                    ...shopFormData,
+                    [e.target.name]: e.target.value
+                });
+            };
+
+            const handleShopSubmit = (e) => {
+                e.preventDefault();
+                const newMovie = {
+                    ...shopFormData,
+                    id: Date.now()
+                };
+                const updatedShopMovies = [...shopMovies, newMovie];
+                setShopMovies(updatedShopMovies);
+                localStorage.setItem('cinevr_shop_movies', JSON.stringify(updatedShopMovies));
+                setShopFormData({
+                    title: '',
+                    poster: '',
+                    trailer: '',
+                    description: '',
+                    price: ''
+                });
+                alert('Film ajouté à la boutique avec succès !');
+            };
+
+            const handleDeleteShopMovie = (movieId) => {
+                if (window.confirm('Êtes-vous sûr de vouloir supprimer ce film de la boutique ?')) {
+                    const updatedShopMovies = shopMovies.filter(movie => movie.id !== movieId);
+                    setShopMovies(updatedShopMovies);
+                    localStorage.setItem('cinevr_shop_movies', JSON.stringify(updatedShopMovies));
+                }
+            };
+
+            const handleBuyClick = (movie) => {
+                setSelectedMovie(movie);
+                setShowPaymentModal(true);
+            };
+
+            const handlePayment = (method) => {
+                alert(`Redirection vers le paiement ${method}...\nFilm: ${selectedMovie.title}\nPrix: ${selectedMovie.price}€\n\n(Intégration de paiement à configurer)`);
+                setShowPaymentModal(false);
+            };
+
+            const handleAdminClick = () => {
+                if (!isAdminLoggedIn) {
+                    setShowAdminLogin(true);
+                } else {
+                    setActiveTab('admin');
+                }
+            };
+
+            return (
+                <>
+                    <div className="header">
+                        <div className="logo">CINEVR.FR</div>
+                        <div className="nav">
+                            <button 
+                                className={`nav-btn ${activeTab === 'diffusions' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('diffusions')}
+                            >
+                                Nos Diffusions
+                            </button>
+                            <button 
+                                className={`nav-btn ${activeTab === 'shop' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('shop')}
+                            >
+                                Acheter Film
+                            </button>
+                            <button 
+                                className={`nav-btn ${activeTab === 'services' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('services')}
+                            >
+                                Nos Services
+                            </button>
+                            <button 
+                                className={`nav-btn ${activeTab === 'settings' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('settings')}
+                            >
+                                Paramètres
+                            </button>
+                            <button 
+                                className={`nav-btn ${activeTab === 'admin' ? 'active' : ''}`}
+                                onClick={handleAdminClick}
+                            >
+                                Admin
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="container">
+                        {activeTab === 'diffusions' && (
+                            <>
+                                <h2 className="section-title">Nos Diffusions VR</h2>
+                                {movies.length === 0 ? (
+                                    <p style={{textAlign: 'center', color: 'var(--text-secondary)', fontSize: '1.2rem'}}>
+                                        Aucune diffusion prévue pour le moment. Revenez bientôt !
+                                    </p>
+                                ) : (
+                                    <div className="movies-grid">
+                                        {movies.map(movie => (
+                                            <div key={movie.id} className="movie-card">
+                                                {isAdminLoggedIn && (
+                                                    <button 
+                                                        className="delete-btn"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDeleteMovie(movie.id);
+                                                        }}
+                                                        title="Supprimer ce film"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                )}
+                                                <img src={movie.poster} alt={movie.title} className="movie-poster" />
+                                                <iframe 
+                                                    className="movie-trailer"
+                                                    src={movie.trailer}
+                                                    frameBorder="0"
+                                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                    allowFullScreen
+                                                />
+                                                <div className="movie-info">
+                                                    <h3 className="movie-title">{movie.title}</h3>
+                                                    <div className="movie-datetime">
+                                                        <span>📅 {movie.date}</span>
+                                                        <span>🕐 {movie.time}</span>
+                                                    </div>
+                                                    <p className="movie-description">{movie.description}</p>
+                                                    <span className="movie-code">Code: {movie.code}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </>
+                        )}
+
+                        {activeTab === 'shop' && (
+                            <>
+                                <h2 className="section-title">Acheter un Film VR</h2>
+                                {shopMovies.length === 0 ? (
+                                    <p style={{textAlign: 'center', color: 'var(--text-secondary)', fontSize: '1.2rem'}}>
+                                        Aucun film disponible à l'achat pour le moment. Revenez bientôt !
+                                    </p>
+                                ) : (
+                                    <div className="movies-grid">
+                                        {shopMovies.map(movie => (
+                                            <div key={movie.id} className="movie-card">
+                                                {isAdminLoggedIn && (
+                                                    <button 
+                                                        className="delete-btn"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDeleteShopMovie(movie.id);
+                                                        }}
+                                                        title="Supprimer ce film"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                )}
+                                                <img src={movie.poster} alt={movie.title} className="movie-poster" />
+                                                <iframe 
+                                                    className="movie-trailer"
+                                                    src={movie.trailer}
+                                                    frameBorder="0"
+                                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                    allowFullScreen
+                                                />
+                                                <div className="movie-info">
+                                                    <h3 className="movie-title">{movie.title}</h3>
+                                                    <p className="movie-description">{movie.description}</p>
+                                                    <div className="movie-price">{movie.price}€</div>
+                                                    <button 
+                                                        className="btn-buy"
+                                                        onClick={() => handleBuyClick(movie)}
+                                                    >
+                                                        💳 Acheter maintenant
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </>
+                        )}
+
+                        {activeTab === 'services' && (
+                            <div className="services-content">
+                                <h2 className="section-title">Nos Services</h2>
+                                <h3>🎬 Diffusion de Films en Réalité Virtuelle</h3>
+                                <p>
+                                    Profitez d'une expérience cinématographique unique avec CINEVR.FR. 
+                                    Nous diffusons des films en haute qualité sur BigScreen VR, vous offrant 
+                                    l'opportunité de regarder vos films préférés dans un environnement virtuel 
+                                    immersif et totalement gratuit.
+                                </p>
+
+                                <h3>💰 Achat de Films à Petit Prix</h3>
+                                <p>
+                                    Découvrez notre boutique de films VR à des prix imbattables ! Nous proposons 
+                                    une sélection de films premium que vous pouvez acheter et regarder à tout moment 
+                                    dans votre casque VR. Des tarifs accessibles pour construire votre propre 
+                                    bibliothèque de films en réalité virtuelle.
+                                </p>
+
+                                <h3>✨ Ce que nous offrons :</h3>
+                                <ul>
+                                    <li>Diffusions gratuites de films sur BigScreen VR</li>
+                                    <li>Films à acheter à petits prix dans notre boutique</li>
+                                    <li>Qualité vidéo optimisée pour la VR</li>
+                                    <li>Programmation régulière de nouveaux films</li>
+                                    <li>Codes d'accès simples pour rejoindre les séances</li>
+                                    <li>Paiement sécurisé par carte bancaire ou PayPal</li>
+                                    <li>Communauté conviviale de cinéphiles VR</li>
+                                    <li>Support technique pour vous aider à vous connecter</li>
+                                </ul>
+
+                                <h3>🎮 Comment ça marche ?</h3>
+                                <p>
+                                    <strong>Pour les diffusions gratuites :</strong><br/>
+                                    1. Consultez notre section "Nos Diffusions" pour voir les films programmés<br/>
+                                    2. Notez la date, l'heure et le code d'accès du film qui vous intéresse<br/>
+                                    3. Ouvrez BigScreen VR sur votre casque VR<br/>
+                                    4. Entrez le code de la séance au moment prévu<br/>
+                                    5. Profitez du film en compagnie d'autres spectateurs VR !
+                                </p>
+
+                                <p>
+                                    <strong>Pour acheter un film :</strong><br/>
+                                    1. Visitez notre onglet "Acheter Film"<br/>
+                                    2. Parcourez notre catalogue de films disponibles<br/>
+                                    3. Cliquez sur "Acheter" sur le film de votre choix<br/>
+                                    4. Choisissez votre moyen de paiement (Carte Bancaire ou PayPal)<br/>
+                                    5. Recevez immédiatement l'accès à votre film !
+                                </p>
+
+                                <h3>💡 Pourquoi nous choisir ?</h3>
+                                <p>
+                                    CINEVR.FR est une plateforme communautaire dédiée aux amateurs de cinéma 
+                                    et de réalité virtuelle. Notre objectif est de rendre le cinéma VR accessible 
+                                    à tous, avec des diffusions gratuites régulières et une boutique proposant 
+                                    des films à prix réduits. Nous créons une expérience sociale et immersive unique 
+                                    pour tous les passionnés de VR.
+                                </p>
+                            </div>
+                        )}
+
+                        {activeTab === 'settings' && (
+                            <div className="settings-content">
+                                <h2 className="section-title">Personnalisation</h2>
+                                <p style={{color: 'var(--text-secondary)', fontSize: '1.1rem', marginBottom: '2rem'}}>
+                                    Choisissez parmi 32 variantes de couleurs pour personnaliser votre expérience CINEVR.FR
+                                </p>
+                                <div className="color-grid">
+                                    {colorThemes.map((theme, index) => (
+                                        <div
+                                            key={index}
+                                            className={`color-option ${currentTheme === index ? 'active' : ''}`}
+                                            style={{
+                                                background: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.gradient} 100%)`
+                                            }}
+                                            onClick={() => handleThemeChange(index)}
+                                            title={theme.name}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'admin' && isAdminLoggedIn && (
+                            <div className="admin-form">
+                                <h2 className="section-title">Panneau Admin</h2>
+                                
+                                <div className="admin-tabs">
+                                    <button 
+                                        className={`admin-tab ${adminSubTab === 'diffusions' ? 'active' : ''}`}
+                                        onClick={() => setAdminSubTab('diffusions')}
+                                    >
+                                        📅 Diffusions Gratuites
+                                    </button>
+                                    <button 
+                                        className={`admin-tab ${adminSubTab === 'shop' ? 'active' : ''}`}
+                                        onClick={() => setAdminSubTab('shop')}
+                                    >
+                                        💰 Films à Vendre
+                                    </button>
+                                </div>
+
+                                {adminSubTab === 'diffusions' && (
+                                    <form onSubmit={handleSubmit}>
+                                        <div className="form-group">
+                                            <label>Titre du Film</label>
+                                            <input
+                                                type="text"
+                                                name="title"
+                                                value={formData.title}
+                                                onChange={handleFormChange}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>URL de l'Affiche</label>
+                                            <input
+                                                type="url"
+                                                name="poster"
+                                                value={formData.poster}
+                                                onChange={handleFormChange}
+                                                required
+                                                placeholder="https://..."
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>URL de la Bande-Annonce (YouTube embed)</label>
+                                            <input
+                                                type="url"
+                                                name="trailer"
+                                                value={formData.trailer}
+                                                onChange={handleFormChange}
+                                                required
+                                                placeholder="https://www.youtube.com/embed/..."
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Date</label>
+                                            <input
+                                                type="date"
+                                                name="date"
+                                                value={formData.date}
+                                                onChange={handleFormChange}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Heure</label>
+                                            <input
+                                                type="time"
+                                                name="time"
+                                                value={formData.time}
+                                                onChange={handleFormChange}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Description</label>
+                                            <textarea
+                                                name="description"
+                                                value={formData.description}
+                                                onChange={handleFormChange}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Code BigScreen</label>
+                                            <input
+                                                type="text"
+                                                name="code"
+                                                value={formData.code}
+                                                onChange={handleFormChange}
+                                                required
+                                                placeholder="Ex: ABC123"
+                                            />
+                                        </div>
+                                        <button type="submit" className="btn-primary">
+                                            Publier la Diffusion
+                                        </button>
+                                    </form>
+                                )}
+
+                                {adminSubTab === 'shop' && (
+                                    <form onSubmit={handleShopSubmit}>
+                                        <div className="form-group">
+                                            <label>Titre du Film</label>
+                                            <input
+                                                type="text"
+                                                name="title"
+                                                value={shopFormData.title}
+                                                onChange={handleShopFormChange}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>URL de l'Affiche</label>
+                                            <input
+                                                type="url"
+                                                name="poster"
+                                                value={shopFormData.poster}
+                                                onChange={handleShopFormChange}
+                                                required
+                                                placeholder="https://..."
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>URL de la Bande-Annonce (YouTube embed)</label>
+                                            <input
+                                                type="url"
+                                                name="trailer"
+                                                value={shopFormData.trailer}
+                                                onChange={handleShopFormChange}
+                                                required
+                                                placeholder="https://www.youtube.com/embed/..."
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Description</label>
+                                            <textarea
+                                                name="description"
+                                                value={shopFormData.description}
+                                                onChange={handleShopFormChange}
+                                                required
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Prix (€)</label>
+                                            <input
+                                                type="number"
+                                                name="price"
+                                                value={shopFormData.price}
+                                                onChange={handleShopFormChange}
+                                                required
+                                                step="0.01"
+                                                min="0"
+                                                placeholder="Ex: 4.99"
+                                            />
+                                        </div>
+                                        <button type="submit" className="btn-primary">
+                                            Ajouter à la Boutique
+                                        </button>
+                                    </form>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {showAdminLogin && (
+                        <div className="login-overlay" onClick={() => setShowAdminLogin(false)}>
+                            <div className="login-box" onClick={(e) => e.stopPropagation()}>
+                                <h2 className="login-title">Accès Admin</h2>
+                                {loginError && <div className="error-message">{loginError}</div>}
+                                <form onSubmit={handleAdminLogin}>
+                                    <div className="form-group">
+                                        <label>Code d'accès</label>
+                                        <input
+                                            type="password"
+                                            value={adminPassword}
+                                            onChange={(e) => setAdminPassword(e.target.value)}
+                                            placeholder="Entrez le code admin"
+                                            autoFocus
+                                        />
+                                    </div>
+                                    <button type="submit" className="btn-primary" style={{width: '100%'}}>
+                                        Se connecter
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+                    {showPaymentModal && selectedMovie && (
+                        <div className="payment-modal" onClick={() => setShowPaymentModal(false)}>
+                            <div className="payment-box" onClick={(e) => e.stopPropagation()}>
+                                <h2 className="payment-title">Finaliser l'achat</h2>
+                                <div style={{textAlign: 'center', marginBottom: '2rem'}}>
+                                    <h3 style={{color: 'var(--text-primary)', marginBottom: '1rem'}}>{selectedMovie.title}</h3>
+                                    <div className="movie-price" style={{fontSize: '2.5rem'}}>{selectedMovie.price}€</div>
+                                </div>
+                                <p style={{textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '2rem'}}>
+                                    Choisissez votre méthode de paiement :
+                                </p>
+                                <div className="payment-methods">
+                                    <button 
+                                        className="payment-method-btn"
+                                        onClick={() => handlePayment('Carte Bancaire')}
+                                    >
+                                        <span className="icon">💳</span>
+                                        <span>Carte Bancaire</span>
+                                    </button>
+                                    <button 
+                                        className="payment-method-btn"
+                                        onClick={() => handlePayment('PayPal')}
+                                    >
+                                        <span className="icon">🅿️</span>
+                                        <span>PayPal</span>
+                                    </button>
+                                </div>
+                                <button 
+                                    className="btn-close"
+                                    onClick={() => setShowPaymentModal(false)}
+                                >
+                                    Annuler
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
